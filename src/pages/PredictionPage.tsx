@@ -245,7 +245,7 @@ export default function PredictionPage() {
       setManualCandidateScores(res.candidate_scores ?? []);
       setDisplayMode("manual");
 
-      if (!res.selected_edge) {
+      if (!res.selected_edge || !res.selected_edge_detail) {
         message.warning("当前状态下未预测到下一失效节点");
         return;
       }

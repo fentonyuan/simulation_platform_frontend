@@ -1,8 +1,20 @@
-import { useEffect } from "react";
-import { Card, Col, Row, Statistic, Typography, message } from "antd";
+import { useEffect, useMemo } from "react";
+import { Card, Col, Row, Statistic, Table, Tag, Typography, message } from "antd";
+import type { ColumnsType } from "antd/es/table";
+
 import { fetchGraphList } from "../api/graph";
 import { fetchModelList } from "../api/model";
 import { useAppStore } from "../store/appStore";
+import type { GraphSummary } from "../types/graph";
+
+const INDUSTRY_LABELS: Record<string, string> = {
+  gas: "燃气",
+  power: "电力",
+  water: "水务",
+  communication: "通信",
+  egov: "电子政务",
+  custom: "自定义"
+};
 
 export default function DashboardPage() {
   const {
@@ -30,6 +42,36 @@ export default function DashboardPage() {
     loadData();
   }, [setGraphList, setModelList]);
 
+  const industryRows = useMemo(() => {
+    const counts = new Map<string, number>();
+    graphList.forEach(graph => counts.set(graph.industry, (counts.get(graph.industry) ?? 0) + 1));
+    return Array.from(counts.entries()).map(([industry, count]) => ({ industry, count }));
+  }, [graphList]);
+
+  const graphColumns: ColumnsType<GraphSummary> = [
+    {
+      title: "图数据",
+      dataIndex: "name"
+    },
+    {
+      title: "行业",
+      dataIndex: "industry",
+      render: value => <Tag color="blue">{INDUSTRY_LABELS[value] ?? value}</Tag>
+    },
+    {
+      title: "来源",
+      dataIndex: "source_type"
+    },
+    {
+      title: "节点数",
+      dataIndex: "num_nodes"
+    },
+    {
+      title: "边数",
+      dataIndex: "num_edges"
+    }
+  ];
+
   const totalGraphs = graphList.length;
   const totalModels = modelList.length;
   const nodeCount = currentGraph?.nodes.length ?? 0;
@@ -47,31 +89,45 @@ export default function DashboardPage() {
         </Col>
         <Col span={6}>
           <Card>
+            <Statistic title="覆盖行业数量" value={industryRows.length} />
+          </Card>
+        </Col>
+        <Col span={6}>
+          <Card>
             <Statistic title="已注册模型数量" value={totalModels} />
           </Card>
         </Col>
         <Col span={6}>
           <Card>
-            <Statistic title="当前图节点数量" value={nodeCount} />
-          </Card>
-        </Col>
-        <Col span={6}>
-          <Card>
-            <Statistic title="当前图边数量" value={edgeCount} />
+            <Statistic title="当前图节点/边" value={`${nodeCount}/${edgeCount}`} />
           </Card>
         </Col>
       </Row>
 
-      <Card style={{ marginTop: 16 }} title="系统说明">
-        <p>
-          本原型系统面向关基设施级联风险传播路径分析与推演，当前阶段主要支持电力基础设施内部的拓扑加载、
-          模型管理、下一失效节点预测、多阶段级联传播路径预测以及传播路径可视化。
-        </p>
-        <p>
-          当前模型接口默认对接 LRPG-Net Wrapper。后续可以继续接入长路径预测模型、系统瘫痪概率评估算法、
-          critical point 识别算法和反向推演算法。
-        </p>
-      </Card>
+      <Row gutter={16} style={{ marginTop: 16 }}>
+        <Col span={8}>
+          <Card title="行业覆盖">
+            {industryRows.map(row => (
+              <p key={row.industry}>
+                <Tag color="blue">{INDUSTRY_LABELS[row.industry] ?? row.industry}</Tag>
+                {row.count} 个图数据
+              </p>
+            ))}
+          </Card>
+        </Col>
+
+        <Col span={16}>
+          <Card title="图数据概览">
+            <Table
+              rowKey="graph_id"
+              size="small"
+              columns={graphColumns}
+              dataSource={graphList}
+              pagination={false}
+            />
+          </Card>
+        </Col>
+      </Row>
     </div>
   );
 }

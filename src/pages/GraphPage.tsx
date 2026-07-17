@@ -18,7 +18,7 @@ import { fetchGraph, fetchGraphList, uploadGraph } from "../api/graph";
 import { useAppStore } from "../store/appStore";
 import GraphViewer from "../components/GraphViewer";
 import NodeDetailPanel from "../components/NodeDetailPanel";
-import type { GraphNode } from "../types/graph";
+import type { GraphNode, GraphSummary } from "../types/graph";
 
 export default function GraphPage() {
   const {
@@ -49,18 +49,42 @@ export default function GraphPage() {
     return currentGraph?.nodes.find(node => node.id === selectedNodeId) ?? null;
   }, [currentGraph, selectedNodeId]);
 
-  async function handleLoadGraph() {
+  async function handleLoadGraph(graphId = selectedGraphId) {
     try {
-      const res = await fetchGraph(selectedGraphId);
+      const res = await fetchGraph(graphId);
       setCurrentGraph(res.graph);
+      setSelectedGraphId(graphId);
       setSelectedNodeId("");
-      message.success(`图数据 ${selectedGraphId} 加载成功`);
+      message.success(`图数据 ${graphId} 加载成功`);
     } catch {
       message.error("图数据加载失败");
     }
   }
 
-  const columns: ColumnsType<GraphNode> = [
+  const graphColumns: ColumnsType<GraphSummary> = [
+    {
+      title: "图数据",
+      dataIndex: "name"
+    },
+    {
+      title: "行业",
+      dataIndex: "industry"
+    },
+    {
+      title: "来源",
+      dataIndex: "source_type"
+    },
+    {
+      title: "节点数",
+      dataIndex: "num_nodes"
+    },
+    {
+      title: "边数",
+      dataIndex: "num_edges"
+    }
+  ];
+
+  const nodeColumns: ColumnsType<GraphNode> = [
     {
       title: "节点 ID",
       dataIndex: "id"
@@ -78,11 +102,11 @@ export default function GraphPage() {
       dataIndex: "state"
     },
     {
-      title: "负载率",
-      render: (_, row) =>
-        row.features?.loading_percent !== undefined
-          ? row.features.loading_percent.toFixed(2)
-          : "-"
+      title: "负载/压力",
+      render: (_, row) => {
+        const value = row.features?.loading_percent ?? row.features?.load_ratio;
+        return value !== undefined ? Number(value).toFixed(3) : "-";
+      }
     }
   ];
 
@@ -91,18 +115,21 @@ export default function GraphPage() {
       <Typography.Title level={3}>拓扑可视化</Typography.Title>
 
       <Card style={{ marginBottom: 16 }}>
-        <Space>
+        <Space wrap>
           <Select
-            style={{ width: 280 }}
+            style={{ width: 320 }}
             value={selectedGraphId}
-            onChange={setSelectedGraphId}
+            onChange={value => {
+              setSelectedGraphId(value);
+              handleLoadGraph(value);
+            }}
             options={graphList.map(item => ({
-              label: `${item.name} (${item.graph_id})`,
+              label: `${item.name} / ${item.industry}`,
               value: item.graph_id
             }))}
           />
 
-          <Button type="primary" onClick={handleLoadGraph}>
+          <Button type="primary" onClick={() => handleLoadGraph()}>
             加载图数据
           </Button>
 
@@ -127,7 +154,7 @@ export default function GraphPage() {
 
       <Row gutter={16}>
         <Col span={17}>
-          <Card title="线路级拓扑图">
+          <Card title="拓扑图">
             <GraphViewer
               graph={currentGraph}
               onNodeClick={nodeId => setSelectedNodeId(nodeId)}
@@ -140,11 +167,24 @@ export default function GraphPage() {
         </Col>
       </Row>
 
+      <Card title="图数据清单" style={{ marginTop: 16 }}>
+        <Table
+          rowKey="graph_id"
+          size="small"
+          columns={graphColumns}
+          dataSource={graphList}
+          pagination={false}
+          onRow={record => ({
+            onClick: () => handleLoadGraph(record.graph_id)
+          })}
+        />
+      </Card>
+
       <Card title="节点列表" style={{ marginTop: 16 }}>
         <Table
           rowKey="id"
           size="small"
-          columns={columns}
+          columns={nodeColumns}
           dataSource={currentGraph?.nodes ?? []}
           pagination={{ pageSize: 8 }}
           onRow={record => ({

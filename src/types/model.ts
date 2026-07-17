@@ -3,6 +3,7 @@ export interface ModelInfo {
   model_id: string;
   description: string;
   status: boolean;
+  source: string;
 }
 
 export interface ModelListResponse {
@@ -19,4 +20,26 @@ export interface ModelLoadResponse {
   model_id: string;
   status: string;
   message: string;
+}
+
+export interface DatasetInfo {
+  dataset_id: string;
+  stage: string;
+  source_path: string;
+  size_bytes: number;
+}
+
+export interface DatasetListResponse {
+  datasets: DatasetInfo[];
+}
+
+export interface EvaluationInfo {
+  evaluation_id: string;
+  category: string;
+  source_path: string;
+  size_bytes: number;
+}
+
+export interface EvaluationListResponse {
+  evaluations: EvaluationInfo[];
 }

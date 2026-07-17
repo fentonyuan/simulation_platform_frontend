@@ -12,7 +12,7 @@ export interface PredictNextRequest {
 
 export interface PredictNextResponse {
   selected_edge: string;
-  selected_edge_detail: CandidateRiskScore;
+  selected_edge_detail: CandidateRiskScore | null;
   candidate_scores: CandidateRiskScore[];
 }
 

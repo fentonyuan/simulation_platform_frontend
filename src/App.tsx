@@ -1,9 +1,9 @@
 import { Layout, Menu, Typography } from "antd";
 import {
   BarChartOutlined,
+  DatabaseOutlined,
   DeploymentUnitOutlined,
-  ThunderboltOutlined,
-  DatabaseOutlined
+  ThunderboltOutlined
 } from "@ant-design/icons";
 import { BrowserRouter, Link, Route, Routes, useLocation } from "react-router-dom";
 
@@ -16,7 +16,6 @@ const { Header, Sider, Content } = Layout;
 
 function AppLayout() {
   const location = useLocation();
-
   const selectedKey = location.pathname === "/" ? "/dashboard" : location.pathname;
 
   return (
@@ -24,7 +23,7 @@ function AppLayout() {
       <Sider width={260} theme="dark">
         <div className="app-logo">
           <ThunderboltOutlined />
-          <span>级联风险 Demo</span>
+          <span>级联风险平台</span>
         </div>
 
         <Menu
@@ -50,7 +49,7 @@ function AppLayout() {
             {
               key: "/model",
               icon: <DatabaseOutlined />,
-              label: <Link to="/model">模型管理</Link>
+              label: <Link to="/model">模型与评估</Link>
             }
           ]}
         />
@@ -59,7 +58,7 @@ function AppLayout() {
       <Layout>
         <Header className="app-header">
           <Typography.Title level={4} style={{ margin: 0 }}>
-            关基设施级联风险传播路径分析与推演原型系统
+            面向典型关基行业的级联网络安全风险仿真平台
           </Typography.Title>
         </Header>
 

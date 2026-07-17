@@ -25,6 +25,8 @@ export interface GraphData {
 export interface GraphSummary {
   graph_id: string;
   name: string;
+  industry: string;
+  source_type: string;
   num_nodes: number;
   num_edges: number;
   failed_nodes: string[];

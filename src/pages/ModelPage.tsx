@@ -1,11 +1,18 @@
-import { useEffect } from "react";
-import { Button, Card, Form, Input, Select, Space, Table, Typography, message } from "antd";
+import { useEffect, useState } from "react";
+import { Button, Card, Form, Select, Space, Table, Tag, Typography, message } from "antd";
 import type { ColumnsType } from "antd/es/table";
 
+import { fetchDatasetList, fetchEvaluationList } from "../api/artifact";
 import { fetchGraphList } from "../api/graph";
 import { fetchModelList, loadModel } from "../api/model";
 import { useAppStore } from "../store/appStore";
-import type { ModelInfo } from "../types/model";
+import type { DatasetInfo, EvaluationInfo, ModelInfo } from "../types/model";
+
+function formatSize(size: number) {
+  if (size > 1024 * 1024) return `${(size / 1024 / 1024).toFixed(2)} MB`;
+  if (size > 1024) return `${(size / 1024).toFixed(1)} KB`;
+  return `${size} B`;
+}
 
 export default function ModelPage() {
   const {
@@ -19,19 +26,25 @@ export default function ModelPage() {
     setSelectedModelName
   } = useAppStore();
 
+  const [datasets, setDatasets] = useState<DatasetInfo[]>([]);
+  const [evaluations, setEvaluations] = useState<EvaluationInfo[]>([]);
   const [form] = Form.useForm();
 
   useEffect(() => {
     async function loadData() {
       try {
-        const [graphRes, modelRes] = await Promise.all([
+        const [graphRes, modelRes, datasetRes, evaluationRes] = await Promise.all([
           fetchGraphList(),
-          fetchModelList()
+          fetchModelList(),
+          fetchDatasetList(),
+          fetchEvaluationList()
         ]);
         setGraphList(graphRes.graphs);
         setModelList(modelRes.models);
+        setDatasets(datasetRes.datasets);
+        setEvaluations(evaluationRes.evaluations);
       } catch {
-        message.error("模型管理数据加载失败");
+        message.error("模型与评估数据加载失败");
       }
     }
 
@@ -41,13 +54,11 @@ export default function ModelPage() {
   async function handleLoadModel(values: {
     graph_id: string;
     model_id: string;
-    // model_path?: string;
   }) {
     try {
       const res = await loadModel({
         graph_id: values.graph_id,
-        model_id: values.model_id,
-        // model_path: values.model_path || null
+        model_id: values.model_id
       });
       message.success(res.message);
       setSelectedGraphId(values.graph_id);
@@ -59,7 +70,7 @@ export default function ModelPage() {
     }
   }
 
-  const columns: ColumnsType<ModelInfo> = [
+  const modelColumns: ColumnsType<ModelInfo> = [
     {
       title: "模型名称",
       dataIndex: "model_id"
@@ -69,27 +80,66 @@ export default function ModelPage() {
       dataIndex: "graph_id"
     },
     {
-      title: "模型说明",
-      dataIndex: "description"
+      title: "来源",
+      dataIndex: "source",
+      render: value => <Tag color={value === "CascadePathPrediction" ? "blue" : "green"}>{value}</Tag>
     },
     {
       title: "状态",
-      dataIndex: "status"
+      dataIndex: "status",
+      render: value => <Tag color={value ? "green" : "default"}>{value ? "已加载" : "未加载"}</Tag>
+    },
+    {
+      title: "说明",
+      dataIndex: "description"
+    }
+  ];
+
+  const datasetColumns: ColumnsType<DatasetInfo> = [
+    {
+      title: "数据集",
+      dataIndex: "dataset_id"
+    },
+    {
+      title: "阶段",
+      dataIndex: "stage",
+      render: value => <Tag>{value}</Tag>
+    },
+    {
+      title: "大小",
+      dataIndex: "size_bytes",
+      render: formatSize
+    }
+  ];
+
+  const evaluationColumns: ColumnsType<EvaluationInfo> = [
+    {
+      title: "评估结果",
+      dataIndex: "evaluation_id"
+    },
+    {
+      title: "类别",
+      dataIndex: "category",
+      render: value => <Tag color="purple">{value}</Tag>
+    },
+    {
+      title: "大小",
+      dataIndex: "size_bytes",
+      render: formatSize
     }
   ];
 
   return (
     <div>
-      <Typography.Title level={3}>模型管理</Typography.Title>
+      <Typography.Title level={3}>模型与评估</Typography.Title>
 
-      <Card title="加载模型" style={{ marginBottom: 16 }}>
+      <Card title="加载预测模型" style={{ marginBottom: 16 }}>
         <Form
           form={form}
           layout="inline"
           initialValues={{
             graph_id: selectedGraphId,
-            model_id: selectedModelName,
-            // model_path: ""
+            model_id: selectedModelName
           }}
           onFinish={handleLoadModel}
         >
@@ -99,9 +149,9 @@ export default function ModelPage() {
             rules={[{ required: true, message: "请选择图数据" }]}
           >
             <Select
-              style={{ width: 260 }}
+              style={{ width: 280 }}
               options={graphList.map(item => ({
-                label: `${item.name} (${item.graph_id})`,
+                label: `${item.name} (${item.industry})`,
                 value: item.graph_id
               }))}
             />
@@ -131,12 +181,32 @@ export default function ModelPage() {
         </Form>
       </Card>
 
-      <Card title="已注册模型">
+      <Card title="已注册模型" style={{ marginBottom: 16 }}>
         <Table
-          rowKey="name"
-          columns={columns}
+          rowKey={row => `${row.graph_id}-${row.model_id}`}
+          columns={modelColumns}
           dataSource={modelList}
           pagination={false}
+        />
+      </Card>
+
+      <Card title="训练数据生成结果" style={{ marginBottom: 16 }}>
+        <Table
+          rowKey="dataset_id"
+          size="small"
+          columns={datasetColumns}
+          dataSource={datasets}
+          pagination={{ pageSize: 8 }}
+        />
+      </Card>
+
+      <Card title="模型评估结果">
+        <Table
+          rowKey={row => `${row.category}-${row.evaluation_id}`}
+          size="small"
+          columns={evaluationColumns}
+          dataSource={evaluations}
+          pagination={{ pageSize: 8 }}
         />
       </Card>
     </div>

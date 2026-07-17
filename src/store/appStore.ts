@@ -33,7 +33,7 @@ export const useAppStore = create<AppState>(set => ({
   graphList: [],
   currentGraph: null,
   modelList: [],
-  selectedGraphId: "graph",
+  selectedGraphId: "power_case118",
   selectedModelName: "lrpg_net",
   selectedInitialNode: "",
   failedNodes: [],
